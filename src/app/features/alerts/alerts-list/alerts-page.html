@@ -1,0 +1,123 @@
+<div class="space-y-6">
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <fieldset class="ui-segmented max-w-full flex-wrap">
+      <legend class="sr-only">Alert status</legend>
+      @for (option of filters; track option) {
+        <label>
+          <input
+            type="radio"
+            name="alert-status"
+            [value]="option"
+            [checked]="statusFilter() === option"
+            (change)="setFilter(option)"
+          />
+          {{ filterLabels[option] }}
+        </label>
+      }
+    </fieldset>
+    <app-field label="Severity" class="w-full sm:w-48">
+      <select appSelect (change)="setSeverity($event)">
+        <option value="" [selected]="!severityFilter()">All severities</option>
+        @for (severity of severities; track severity) {
+          <option [value]="severity" [selected]="severityFilter() === severity">
+            {{ severityMeta[severity].label }}
+          </option>
+        }
+      </select>
+    </app-field>
+  </div>
+
+  @if (errorMessage(); as message) {
+    <app-callout tone="danger" heading="Alerts could not be loaded" role="alert">
+      {{ message }}
+      <div calloutActions>
+        <button type="button" appButton size="sm" (click)="alerts.reload()">Try again</button>
+      </div>
+    </app-callout>
+  } @else if (data(); as result) {
+    @if (!result.items.length) {
+      <div class="ui-card">
+        @if (statusFilter() === 'active' && !severityFilter()) {
+          <app-empty-state
+            icon="lucideCircleCheck"
+            heading="All clear"
+            description="No double bookings, failing calendars or night-cap warnings right now. We keep checking every calendar; critical alerts are also emailed to owners, admins and managers."
+          />
+        } @else {
+          <p class="px-5 py-10 text-center text-sm text-ink-muted">
+            {{ emptyText() }}
+            <button type="button" appButton variant="link" (click)="clearFilters()">
+              Show active alerts
+            </button>
+          </p>
+        }
+      </div>
+    } @else if (result.page; as page) {
+      <app-card padding="none" [heading]="filterLabels[statusFilter()] + ' alerts'">
+        <ul class="divide-y divide-line">
+          @for (alert of result.items; track alert.id) {
+            <li>
+              <app-alert-item
+                [alert]="alert"
+                [orgId]="orgId() ?? ''"
+                [propertyName]="propertyName(alert)"
+                [canManage]="canManage()"
+                [acknowledging]="acknowledging() === alert.id"
+                [now]="now()"
+                (acknowledge)="acknowledge($event)"
+              />
+            </li>
+          }
+        </ul>
+        <div class="border-t border-line">
+          <app-pagination
+            [page]="page.page"
+            [pageSize]="page.pageSize"
+            [total]="page.total"
+            (pageChange)="goToPage($event)"
+          />
+        </div>
+      </app-card>
+    } @else {
+      @for (group of groups(); track group.severity) {
+        <app-card padding="none" [heading]="group.label + ' (' + group.alerts.length + ')'">
+          <ul class="divide-y divide-line">
+            @for (alert of group.alerts; track alert.id) {
+              <li>
+                <app-alert-item
+                  [alert]="alert"
+                  [orgId]="orgId() ?? ''"
+                  [propertyName]="propertyName(alert)"
+                  [canManage]="canManage()"
+                  [acknowledging]="acknowledging() === alert.id"
+                  [now]="now()"
+                  (acknowledge)="acknowledge($event)"
+                />
+              </li>
+            }
+          </ul>
+        </app-card>
+      }
+      @if (result.truncated) {
+        <p class="text-caption text-ink-subtle">
+          Showing the {{ result.items.length }} most recent active alerts. Filter by severity to see
+          the rest.
+        </p>
+      }
+    }
+  } @else {
+    <div aria-busy="true" class="ui-card divide-y divide-line">
+      <span class="sr-only">Loading alerts</span>
+      @for (row of [1, 2, 3, 4]; track row) {
+        <div class="flex gap-3 px-5 py-4">
+          <app-skeleton class="size-4 rounded-full" />
+          <div class="flex-1 space-y-2">
+            <app-skeleton class="h-4 w-64 max-w-full" />
+            <app-skeleton class="h-3 w-full max-w-md" />
+            <app-skeleton class="h-3 w-40" />
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>

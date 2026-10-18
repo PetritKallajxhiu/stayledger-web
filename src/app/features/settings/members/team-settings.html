@@ -1,0 +1,93 @@
+<div class="space-y-6">
+  @if (actionError(); as message) {
+    <app-callout tone="danger" role="alert">{{ message }}</app-callout>
+  }
+
+  <app-card heading="Members" padding="none" [description]="membersDescription()">
+    @if (canManage()) {
+      <button cardActions type="button" appButton variant="primary" size="sm" (click)="invite()">
+        <ng-icon name="lucideUserPlus" aria-hidden="true" />
+        Invite member
+      </button>
+    }
+    @if (members.error(); as error) {
+      <div class="p-5">
+        <app-callout tone="danger" heading="The team could not be loaded" role="alert">
+          {{ error.message }}
+          <div calloutActions>
+            <button type="button" appButton size="sm" (click)="members.reload()">Try again</button>
+          </div>
+        </app-callout>
+      </div>
+    } @else if (members.hasValue()) {
+      <app-members-table
+        [rows]="rows()"
+        [busyKey]="busy()"
+        (roleChange)="changeRole($event)"
+        (remove)="remove($event)"
+        (leave)="leave($event)"
+      />
+    } @else {
+      <div class="divide-y divide-line" aria-busy="true">
+        <span class="sr-only">Loading team members</span>
+        @for (row of [1, 2, 3]; track row) {
+          <div class="flex items-center gap-3 px-4 py-3">
+            <app-skeleton class="size-6 rounded-full" />
+            <app-skeleton class="h-3.5 w-36" />
+            <app-skeleton class="ml-auto h-3.5 w-24" />
+          </div>
+        }
+      </div>
+    }
+  </app-card>
+
+  <app-card
+    heading="Invitations"
+    padding="none"
+    description="Open invitations, plus accepted, revoked and expired ones from the last 30 days."
+  >
+    @if (invitations.error(); as error) {
+      <div class="p-5">
+        <app-callout tone="danger" heading="Invitations could not be loaded" role="alert">
+          {{ error.message }}
+          <div calloutActions>
+            <button type="button" appButton size="sm" (click)="invitations.reload()">
+              Try again
+            </button>
+          </div>
+        </app-callout>
+      </div>
+    } @else if (invitations.hasValue()) {
+      @if (invitations.value().length) {
+        <app-invitations-table
+          [invitations]="invitations.value()"
+          [canManage]="canManage()"
+          [busyKey]="busy()"
+          (resend)="resend($event)"
+          (revoke)="revoke($event)"
+        />
+      } @else {
+        <app-empty-state
+          icon="lucideUsers"
+          heading="No invitations yet"
+          [level]="3"
+          [description]="emptyInvitations"
+        >
+          @if (canManage()) {
+            <button type="button" appButton (click)="invite()">Invite member</button>
+          }
+        </app-empty-state>
+      }
+    } @else {
+      <div class="divide-y divide-line" aria-busy="true">
+        <span class="sr-only">Loading invitations</span>
+        @for (row of [1, 2]; track row) {
+          <div class="flex items-center gap-3 px-4 py-3">
+            <app-skeleton class="h-3.5 w-48" />
+            <app-skeleton class="ml-auto h-5 w-16 rounded-full" />
+          </div>
+        }
+      </div>
+    }
+  </app-card>
+</div>

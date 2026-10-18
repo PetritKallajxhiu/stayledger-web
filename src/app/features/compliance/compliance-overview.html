@@ -1,0 +1,129 @@
+<app-page-header
+  heading="Compliance"
+  description="Nights let per property across every platform and your own bookings, against local night caps, plus registration numbers."
+>
+  <fieldset class="ui-segmented">
+    <legend class="sr-only">Year</legend>
+    @for (option of years(); track option) {
+      <label>
+        <input
+          type="radio"
+          name="compliance-year"
+          [value]="option"
+          [checked]="selectedYear() === option"
+          (change)="selectYear(option)"
+        />
+        {{ option }}
+      </label>
+    }
+  </fieldset>
+</app-page-header>
+
+<div class="space-y-8">
+  @if (!trackingIncluded()) {
+    <app-callout tone="info" heading="Night-cap tracking is not in your plan">
+      Tracking caps and registration numbers is included in the {{ trackingPlans }} plans.
+      <a [routerLink]="['/app', orgId(), 'settings', 'organization']">See your plan</a>
+    </app-callout>
+  }
+
+  @if (errorMessage(); as message) {
+    <app-callout tone="danger" heading="Compliance could not be loaded" role="alert">
+      {{ message }}
+      <div calloutActions>
+        <button type="button" appButton size="sm" (click)="overview.reload()">Try again</button>
+      </div>
+    </app-callout>
+  } @else if (groups(); as groups) {
+    <app-card
+      padding="none"
+      [heading]="'Tracked properties in ' + selectedYear()"
+      description="Counts include stays already completed, upcoming bookings in the year and nights you entered as let before tracking started."
+    >
+      @if (groups.tracked.length) {
+        <app-compliance-table
+          [statuses]="groups.tracked"
+          [orgId]="orgId() ?? ''"
+          [caption]="'Night caps by property, ' + selectedYear()"
+        />
+      } @else if (groups.untracked.length) {
+        <app-empty-state
+          icon="lucideShieldCheck"
+          [level]="3"
+          heading="No property is tracked yet"
+          description="Choose the local rule on a property’s Compliance tab to count its nights against the cap."
+        />
+      } @else {
+        <app-empty-state
+          icon="lucideHouse"
+          [level]="3"
+          heading="No properties yet"
+          description="Add a property and connect its calendars; then pick the local rule to track its nights."
+        >
+          @if (canAddProperty()) {
+            <a appButton variant="primary" [routerLink]="['/app', orgId(), 'properties', 'new']"
+              >Add property</a
+            >
+          }
+        </app-empty-state>
+      }
+    </app-card>
+
+    @if (groups.untracked.length) {
+      <app-card
+        heading="Not tracked"
+        description="These properties are not counted against any cap."
+        padding="none"
+      >
+        <ul class="divide-y divide-line">
+          @for (status of groups.untracked; track status.propertyId) {
+            <li class="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm">
+              <span class="font-medium text-ink">{{ status.propertyName }}</span>
+              <a
+                appButton
+                size="sm"
+                variant="ghost"
+                [routerLink]="['/app', orgId(), 'properties', status.propertyId, 'compliance']"
+              >
+                {{ canWrite() ? 'Set up tracking' : 'View settings' }}
+                <span class="sr-only">for {{ status.propertyName }}</span>
+              </a>
+            </li>
+          }
+        </ul>
+      </app-card>
+    }
+  } @else {
+    <div aria-busy="true" class="space-y-4">
+      <span class="sr-only">Loading compliance</span>
+      <app-skeleton class="h-14 w-full rounded-card" />
+      <div class="ui-card divide-y divide-line">
+        @for (row of [1, 2, 3, 4]; track row) {
+          <div class="flex items-center gap-6 px-4 py-3.5">
+            <app-skeleton class="h-4 w-40" />
+            <app-skeleton class="hidden h-4 w-28 sm:block" />
+            <app-skeleton class="h-2 w-40" />
+            <app-skeleton class="ml-auto h-5 w-24 rounded-full" />
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  <app-callout tone="info" [heading]="disclaimerHeading">{{ disclaimer }}</app-callout>
+
+  <section>
+    <app-section-heading
+      heading="Supported rules"
+      description="Pick one per property on its Compliance tab. For any other local limit, choose “Custom rule” and set the cap yourself."
+    />
+    <div class="grid gap-4 lg:grid-cols-2">
+      @for (rule of rules; track rule.code) {
+        <article class="ui-card p-5">
+          <h3 class="mb-3 text-sm font-semibold text-ink">{{ rule.name }}</h3>
+          <app-jurisdiction-rule [rule]="rule" [showDisclaimer]="false" />
+        </article>
+      }
+    </div>
+  </section>
+</div>

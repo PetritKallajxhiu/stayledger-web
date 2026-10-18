@@ -1,0 +1,60 @@
+.timeline-grid {
+  display: grid;
+  grid-template-columns: 4.5rem repeat(14, minmax(0, 1fr));
+}
+
+@media (min-width: 40rem) {
+  .timeline-grid {
+    grid-template-columns: 7.5rem repeat(14, minmax(0, 1fr));
+  }
+}
+
+.day-cell {
+  border-left: 1px solid color-mix(in srgb, var(--color-line) 70%, transparent);
+}
+
+.bar {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  height: 1.375rem;
+  min-width: 0;
+  align-self: center;
+  align-items: center;
+  margin-inline: 1px;
+  padding-inline: 0.375rem;
+  overflow: hidden;
+  border-left: 3px solid var(--bar);
+  border-radius: 4px;
+  background-color: color-mix(in srgb, var(--bar) 16%, white);
+  color: var(--color-ink);
+  font-size: 0.625rem;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.bar.owner {
+  border-left-color: var(--color-line-control);
+  background: repeating-linear-gradient(
+    135deg,
+    var(--color-surface-sunken) 0 3px,
+    var(--color-surface) 3px 6px
+  );
+  color: var(--color-ink-muted);
+}
+
+.conflict {
+  z-index: 2;
+  margin: 0 -1px;
+  border: 2px solid var(--color-danger-600);
+  border-radius: 5px;
+  background-color: color-mix(in srgb, var(--color-danger-500) 14%, transparent);
+  pointer-events: none;
+}
+
+@media (min-width: 40rem) {
+  .bar {
+    font-size: 0.6875rem;
+  }
+}

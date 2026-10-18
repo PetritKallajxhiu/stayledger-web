@@ -1,0 +1,136 @@
+@let state = view();
+@switch (state.kind) {
+  @case ('loading') {
+    <div aria-busy="true">
+      <span class="sr-only">Loading invitation</span>
+      <app-skeleton class="h-3 w-20" />
+      <app-skeleton class="mt-3 h-6 w-3/4" />
+      <app-skeleton class="mt-3 h-4 w-full" />
+      <app-skeleton class="mt-6 h-40 w-full rounded-card" />
+      <app-skeleton class="mt-6 h-9 w-full" />
+    </div>
+  }
+  @case ('invalid') {
+    <app-auth-heading heading="This invitation cannot be used" [description]="invalidLead" />
+    <div class="flex flex-wrap gap-2">
+      @if (signedIn()) {
+        <a appButton variant="primary" routerLink="/app">Open your workspaces</a>
+      }
+      <a appButton routerLink="/">Go to the Stayledger website</a>
+    </div>
+  }
+  @case ('error') {
+    <app-auth-heading heading="We could not load this invitation" />
+    <app-callout tone="danger" role="alert">
+      {{ state.message }}
+      <div calloutActions>
+        <button type="button" appButton size="sm" (click)="preview.reload()">Try again</button>
+      </div>
+    </app-callout>
+  }
+  @case ('invite') {
+    @let invite = state.preview;
+    @let viewer = state.viewer;
+    <p class="ui-eyebrow mb-2">Invitation</p>
+    <app-auth-heading
+      [heading]="'Join ' + invite.organizationName + ' on Stayledger'"
+      [description]="invite.inviterName + ' invited ' + invite.email + ' to this workspace.'"
+    />
+
+    <dl class="divide-y divide-line rounded-card border border-line bg-surface-muted text-sm">
+      <div class="px-4 py-3">
+        <dt class="text-caption text-ink-subtle">Workspace</dt>
+        <dd class="mt-0.5 font-medium text-ink">{{ invite.organizationName }}</dd>
+      </div>
+      <div class="px-4 py-3">
+        <dt class="text-caption text-ink-subtle">Your role</dt>
+        <dd class="mt-0.5">
+          <span class="font-medium text-ink">{{ roleLabels[invite.role] }}</span>
+          <span class="mt-0.5 block text-caption text-ink-muted">{{
+            roleDescriptions[invite.role]
+          }}</span>
+        </dd>
+      </div>
+      <div class="px-4 py-3">
+        <dt class="text-caption text-ink-subtle">Expires</dt>
+        <dd class="mt-0.5 text-ink">
+          <time [attr.datetime]="invite.expiresAt">{{ invite.expiresAt | dateTime }}</time>
+          <span class="text-ink-muted"> ({{ invite.expiresAt | relativeTime: now() }})</span>
+        </dd>
+      </div>
+    </dl>
+
+    <div class="mt-6">
+      @switch (viewer.state) {
+        @case ('signed-out') {
+          <p class="mb-4 text-sm text-ink-muted">
+            Sign in or create an account with
+            <strong class="font-medium text-ink">{{ invite.email }}</strong> to accept.
+          </p>
+          <div class="grid gap-2">
+            <a
+              appButton
+              [variant]="invite.accountExists ? 'primary' : 'secondary'"
+              routerLink="/signin"
+              [queryParams]="{ returnUrl: '/invite/' + token() }"
+              >Sign in to accept</a
+            >
+            <a
+              appButton
+              [variant]="invite.accountExists ? 'secondary' : 'primary'"
+              routerLink="/signup"
+              [queryParams]="{ email: invite.email }"
+              (click)="rememberInvitation()"
+              >Create an account</a
+            >
+          </div>
+        }
+        @case ('mismatch') {
+          <app-callout tone="warning" [heading]="'This invitation is for ' + invite.email">
+            You are signed in as {{ viewer.signedInAs }}. Sign out, then sign in or create an
+            account with {{ invite.email }} to accept.
+            <div calloutActions>
+              <button
+                type="button"
+                appButton
+                size="sm"
+                [loading]="signingOut()"
+                (click)="signOut()"
+              >
+                Sign out
+              </button>
+            </div>
+          </app-callout>
+        }
+        @case ('ready') {
+          @if (acceptError(); as message) {
+            <app-callout class="mb-4" tone="danger" role="alert">{{ message }}</app-callout>
+          }
+          <button
+            type="button"
+            appButton
+            variant="primary"
+            class="w-full"
+            [loading]="joining()"
+            (click)="join()"
+          >
+            Join {{ invite.organizationName }}
+          </button>
+          <p class="mt-4 text-center text-caption text-ink-subtle">
+            Signed in as {{ viewer.signedInAs }}.
+            <button
+              type="button"
+              appButton
+              variant="link"
+              class="text-caption"
+              [loading]="signingOut()"
+              (click)="signOut()"
+            >
+              Not you? Sign out
+            </button>
+          </p>
+        }
+      }
+    </div>
+  }
+}

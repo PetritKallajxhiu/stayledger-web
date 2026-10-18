@@ -1,0 +1,197 @@
+<app-dialog-layout [heading]="heading()" [description]="description">
+  <form
+    #formEl
+    [id]="formId"
+    [formGroup]="form"
+    class="space-y-5 text-ink"
+    novalidate
+    (ngSubmit)="save(formEl)"
+  >
+    @if (formError(); as message) {
+      <app-callout tone="danger" role="alert">{{ message }}</app-callout>
+    }
+
+    @if (imported; as entry) {
+      <div class="rounded-control border border-line bg-surface-muted px-4 py-3">
+        <p class="text-sm font-medium text-ink">
+          {{ entry.title }} <span aria-hidden="true">·</span> {{ entry.range }}
+          <span aria-hidden="true">·</span> {{ entry.nights }}
+        </p>
+        <p class="mt-1 text-caption text-ink-subtle">{{ entry.locked }}</p>
+      </div>
+    }
+
+    <app-field label="Property" [messages]="{ required: 'Choose a property.' }">
+      <app-property-select
+        formControlName="propertyId"
+        [allowEmpty]="false"
+        [includeArchived]="mode !== 'create'"
+      />
+    </app-field>
+
+    @if (mode !== 'imported') {
+      <app-fieldset
+        legend="Type"
+        hint="Blocked dates are nights you are not renting out, such as an owner stay or maintenance."
+        contentClass=""
+      >
+        <div class="ui-segmented">
+          <label
+            ><input type="radio" formControlName="kind" value="reservation" /> Reservation</label
+          >
+          <label><input type="radio" formControlName="kind" value="block" /> Blocked dates</label>
+        </div>
+      </app-fieldset>
+    }
+
+    @if (imported; as entry) {
+      @if (entry.reclassify) {
+        <app-fieldset
+          legend="What is this entry?"
+          [hint]="entry.reclassifyHint"
+          [control]="form.controls.kind"
+        >
+          <label class="ui-radio-card">
+            <input type="radio" appRadio formControlName="kind" value="reservation" />
+            <span>
+              <span class="block text-sm font-medium text-ink">This is a booking</span>
+              <span class="block text-caption text-ink-subtle"
+                >A guest stays these nights. They count towards night caps and occupancy.</span
+              >
+            </span>
+          </label>
+          <label class="ui-radio-card">
+            <input type="radio" appRadio formControlName="kind" value="block" />
+            <span>
+              <span class="block text-sm font-medium text-ink">This is a closure (not a stay)</span>
+              <span class="block text-caption text-ink-subtle"
+                >You closed these dates on {{ entry.platform }}, for example for maintenance. They
+                are not counted as let nights.</span
+              >
+            </span>
+          </label>
+          @if (entry.classifiedByMember) {
+            <p class="text-caption text-ink-subtle">
+              A member of your team already classified this entry.
+            </p>
+          }
+        </app-fieldset>
+      }
+    }
+
+    @if (editable().has('stay')) {
+      <div>
+        <app-fieldset
+          legend="Stay dates"
+          formGroupName="stay"
+          [control]="form.controls.stay"
+          [messages]="stayMessages"
+          contentClass="grid gap-3 sm:grid-cols-2"
+        >
+          <app-field label="Check-in" [messages]="{ required: 'Choose the check-in date.' }">
+            <input appInput type="date" formControlName="checkIn" />
+          </app-field>
+          <app-field
+            label="Check-out"
+            hint="The departure day."
+            [messages]="{ required: 'Choose the check-out date.' }"
+          >
+            <input appInput type="date" formControlName="checkOut" [attr.min]="minCheckOut()" />
+          </app-field>
+        </app-fieldset>
+        <p
+          class="mt-2 min-h-5 text-caption font-medium text-ink-muted tabular-nums"
+          aria-live="polite"
+        >
+          {{ nightsSummary() }}
+        </p>
+      </div>
+    }
+
+    @if (editable().has('channel') || editable().has('status')) {
+      <div class="grid gap-4 sm:grid-cols-2">
+        @if (editable().has('channel')) {
+          <app-field label="Booked through" hint="Direct, or a platform you have not connected.">
+            <select appSelect formControlName="channel">
+              @for (option of channelOptions; track option.value) {
+                <option [value]="option.value">{{ option.label }}</option>
+              }
+            </select>
+          </app-field>
+        }
+        @if (editable().has('status')) {
+          <app-fieldset
+            legend="Status"
+            hint="Tentative holds still count in conflict checks."
+            contentClass=""
+          >
+            <div class="ui-segmented">
+              <label
+                ><input type="radio" formControlName="status" value="confirmed" /> Confirmed</label
+              >
+              <label
+                ><input type="radio" formControlName="status" value="tentative" /> Tentative</label
+              >
+            </div>
+          </app-fieldset>
+        }
+      </div>
+    }
+
+    @if (editable().has('blockReason')) {
+      <app-field label="Reason">
+        <select appSelect formControlName="blockReason">
+          @for (option of blockReasonOptions; track option.value) {
+            <option [value]="option.value">{{ option.label }}</option>
+          }
+        </select>
+      </app-field>
+    }
+
+    @if (editable().has('guestName')) {
+      <div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_8rem]">
+        <app-field
+          label="Guest name"
+          [hint]="
+            mode === 'imported'
+              ? 'Platform feeds rarely include names; add it for your team.'
+              : null
+          "
+        >
+          <input appInput formControlName="guestName" autocomplete="off" />
+        </app-field>
+        <app-field label="Guests" [messages]="guestCountMessages">
+          <input
+            appInput
+            type="number"
+            inputmode="numeric"
+            formControlName="guestCount"
+            step="1"
+            [attr.min]="1"
+            [attr.max]="limits.guests"
+          />
+        </app-field>
+      </div>
+    }
+
+    @if (editable().has('externalRef')) {
+      <app-field
+        label="Booking reference"
+        hint="The platform's confirmation code or your own reference."
+      >
+        <input appInput formControlName="externalRef" autocomplete="off" data-mono />
+      </app-field>
+    }
+
+    <app-field label="Notes" hint="Visible to your team only.">
+      <textarea appInput formControlName="notes" rows="3"></textarea>
+    </app-field>
+  </form>
+
+  <div dialogFooter>
+    <button type="button" appButton [disabled]="saving()" (click)="ref.close()">Cancel</button>
+    <button type="submit" appButton variant="primary" [attr.form]="formId" [loading]="saving()">
+      {{ submitLabel() }}
+    </button>
+  </div>
+</app-dialog-layout>

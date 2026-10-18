@@ -1,0 +1,116 @@
+<app-page-header
+  heading="Calendar"
+  description="Every stay and blocked night across your homes, from connected platform calendars and manual entries."
+>
+  @if (canWrite() && hasProperties()) {
+    <button type="button" appButton variant="primary" (click)="newReservation()">
+      <ng-icon name="lucidePlus" aria-hidden="true" />
+      New reservation
+    </button>
+  }
+</app-page-header>
+
+<div class="space-y-4">
+  <app-calendar-toolbar
+    [params]="params()"
+    [view]="view()"
+    [showViewToggle]="narrow()"
+    (navigate)="navigate($event)"
+    (zoomChange)="setZoom($event)"
+    (propertyChange)="setProperty($event)"
+    (viewChange)="setView($event)"
+  />
+
+  @if (errorMessage(); as message) {
+    <app-callout tone="danger" heading="The calendar could not be loaded" role="alert">
+      {{ message }}
+      <div calloutActions>
+        <button type="button" appButton size="sm" (click)="retry()">Try again</button>
+        @if (params().propertyId) {
+          <button type="button" appButton size="sm" variant="ghost" (click)="showAllProperties()">
+            Show all properties
+          </button>
+        }
+      </div>
+    </app-callout>
+  } @else if (shown(); as loaded) {
+    @if (!loaded.response.properties.length) {
+      <app-card>
+        @if (params().propertyId) {
+          <app-empty-state
+            icon="lucideHouse"
+            heading="This property is not on the calendar"
+            description="Archived properties are hidden from the calendar. Choose another property, or show all of them."
+          >
+            <button type="button" appButton (click)="showAllProperties()">
+              Show all properties
+            </button>
+          </app-empty-state>
+        } @else {
+          <app-empty-state
+            icon="lucideHouse"
+            heading="No properties yet"
+            description="Add a home, then connect each platform's calendar link. Stays appear here after the first sync."
+          >
+            @if (canAddProperty()) {
+              <a appButton variant="primary" [routerLink]="['/app', orgId(), 'properties', 'new']"
+                >Add property</a
+              >
+            }
+          </app-empty-state>
+        }
+      </app-card>
+    } @else {
+      <app-card
+        padding="none"
+        class="overflow-hidden transition-opacity"
+        [class.opacity-60]="calendar.isLoading()"
+        [attr.aria-busy]="calendar.isLoading() ? 'true' : null"
+      >
+        @if (!visibleCount()) {
+          <p class="border-b border-line px-4 py-3 text-caption text-ink-muted">
+            No stays or blocked dates from {{ emptyRange() }}. Entries appear after each calendar
+            sync, or when you add them yourself.
+          </p>
+        }
+        @if (view() === 'agenda') {
+          <app-calendar-agenda
+            [groups]="agenda()"
+            [properties]="loaded.response.properties"
+            [start]="loaded.start"
+            [today]="today()"
+            (selected)="openEntry($event)"
+          />
+        } @else {
+          <app-calendar-timeline
+            [orgId]="orgId()"
+            [days]="days()"
+            [rows]="rows()"
+            (selected)="openEntry($event)"
+          />
+        }
+      </app-card>
+      <app-calendar-legend [present]="channelsInView()" />
+      @if (copyCount() > 0) {
+        <p class="flex flex-wrap items-center gap-2 text-caption text-ink-subtle">
+          <span>
+            {{ copyCount() === 1 ? '1 entry is' : copyCount() + ' entries are' }} a platform’s copy
+            of dates we published to it, not a separate stay.
+          </span>
+          <button appButton variant="link" size="sm" type="button" (click)="toggleCopies()">
+            {{ showCopies() ? 'Hide copies' : 'Show copies' }}
+          </button>
+        </p>
+      }
+      <p class="text-caption text-ink-subtle">
+        Calendars refresh on a schedule, and each platform reads our export feeds on its own timing,
+        so a new booking can take a while to appear everywhere. Overlaps are flagged here as soon as
+        we see them.
+      </p>
+    }
+  } @else {
+    <app-card padding="none">
+      <app-calendar-skeleton />
+    </app-card>
+  }
+</div>

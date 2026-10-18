@@ -1,0 +1,121 @@
+<app-page-header
+  [heading]="notFound() ? 'Reservation not found' : heading()"
+  [description]="description()"
+  [breadcrumbs]="breadcrumbs"
+>
+  @if (entry(); as r) {
+    @if (canWrite()) {
+      <button type="button" appButton (click)="edit(r)">
+        {{ imported() ? 'Edit details' : 'Edit' }}
+      </button>
+      @if (menuItems().length) {
+        <app-menu
+          label="More actions"
+          align="end"
+          [items]="menuItems()"
+          (selected)="onMenu($event, r)"
+        >
+          More actions
+          <ng-icon name="lucideEllipsis" aria-hidden="true" />
+        </app-menu>
+      }
+    }
+  }
+</app-page-header>
+
+@if (notFound()) {
+  <app-card>
+    <app-empty-state
+      icon="lucideCalendarX"
+      heading="We could not find this reservation"
+      description="It may have been deleted, or the link is incomplete. Stays that leave a platform calendar are kept as cancelled, so check your list with the Cancelled filter."
+    >
+      <a appButton variant="primary" routerLink="..">Back to reservations</a>
+    </app-empty-state>
+  </app-card>
+} @else if (errorMessage(); as message) {
+  <app-callout tone="danger" heading="This reservation could not be loaded" role="alert">
+    {{ message }}
+    <div calloutActions>
+      <button type="button" appButton size="sm" (click)="reservation.reload()">Try again</button>
+    </div>
+  </app-callout>
+} @else if (entry(); as r) {
+  <div class="space-y-6">
+    <div class="flex flex-wrap items-center gap-2">
+      <app-source-badge [reservation]="r" />
+      @if (busy() === 'cancel' || busy() === 'delete') {
+        <span class="text-caption text-ink-subtle" role="status">
+          {{ busy() === 'cancel' ? 'Cancelling…' : 'Deleting…' }}
+        </span>
+      }
+    </div>
+
+    @if (r.status === 'cancelled') {
+      <app-callout tone="info" heading="Cancelled">
+        This entry no longer counts in conflict checks, night caps or your export feeds. It stays
+        here for your records.
+      </app-callout>
+    } @else if (r.openConflictIds.length) {
+      <app-callout tone="danger" heading="These nights overlap another entry">
+        {{
+          r.openConflictIds.length === 1
+            ? 'One open conflict at this property.'
+            : r.openConflictIds.length + ' open conflicts at this property.'
+        }}
+        Check both platforms before the guest arrives.
+        <div calloutActions>
+          <a appButton size="sm" [routerLink]="[]" fragment="conflicts">See the conflicts</a>
+        </div>
+      </app-callout>
+    }
+
+    <div class="grid gap-6 lg:grid-cols-3">
+      <div class="min-w-0 space-y-6 lg:col-span-2">
+        <app-reservation-stay-card [reservation]="r" />
+        <app-reservation-conflicts-card [orgId]="orgId()" [reservation]="r" />
+        <app-reservation-guest-card [reservation]="r" />
+      </div>
+      <div class="min-w-0 space-y-6">
+        <app-reservation-source-card
+          [orgId]="orgId()"
+          [reservation]="r"
+          [canEdit]="canWrite()"
+          [busy]="busy() === 'reclassify'"
+          [timeZone]="timeZone()"
+          (reclassify)="reclassify(r, $event)"
+        />
+        <app-reservation-timeline-card [reservation]="r" [timeZone]="timeZone()" />
+      </div>
+    </div>
+  </div>
+} @else {
+  <div class="space-y-6" aria-busy="true">
+    <span class="sr-only">Loading reservation…</span>
+    <app-skeleton class="h-5 w-32 rounded-full" />
+    <div class="grid gap-6 lg:grid-cols-3">
+      <div class="space-y-6 lg:col-span-2">
+        <app-card heading="Stay">
+          <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            @for (cell of [1, 2, 3, 4]; track cell) {
+              <div class="space-y-2">
+                <app-skeleton class="h-3 w-16" />
+                <app-skeleton class="h-4 w-24" />
+              </div>
+            }
+          </div>
+        </app-card>
+        <app-card heading="Guest">
+          <app-skeleton class="h-4 w-56" />
+        </app-card>
+      </div>
+      <app-card heading="Source">
+        <div class="space-y-2">
+          <app-skeleton class="h-4 w-40" />
+          <app-skeleton class="h-4 w-full" />
+          <app-skeleton class="h-4 w-3/4" />
+        </div>
+      </app-card>
+    </div>
+  </div>
+}

@@ -1,0 +1,113 @@
+/* Element defaults. The product UI is dense (14px); marketing opts into 16px. */
+@layer base {
+  :root {
+    /* Focus ring colour; dark surfaces override it (see .ui-on-dark). */
+    --focus-ring: var(--color-brand-600);
+  }
+
+  html {
+    color: var(--color-ink);
+    background-color: var(--color-canvas);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    min-height: 100dvh;
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus-ring, var(--color-brand-600));
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--color-brand-100);
+    color: var(--color-ink);
+  }
+
+  code,
+  kbd,
+  samp {
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+}
+
+@layer components {
+  /*
+   * Put on any dark block (brand-900 call to action, ink tooltips): focus
+   * rings switch to paper so they keep at least 3:1 against the background.
+   */
+  .ui-on-dark {
+    --focus-ring: var(--color-paper);
+  }
+
+  /* Visually hidden until focused: the first focusable element on every page. */
+  .ui-skip-link {
+    position: fixed;
+    top: 0.75rem;
+    left: 0.75rem;
+    z-index: 1100;
+    padding: 0.5rem 0.875rem;
+    border-radius: var(--radius-control);
+    background-color: var(--color-ink);
+    color: var(--color-ink-inverse);
+    font-weight: 500;
+    transform: translateY(-200%);
+    transition: transform var(--duration-fast) var(--ease-standard);
+  }
+
+  .ui-skip-link:focus {
+    transform: translateY(0);
+  }
+
+  /* Display headings on marketing pages only. */
+  .ui-display {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    letter-spacing: -0.01em;
+    line-height: 1.05;
+    text-wrap: balance;
+  }
+
+  .ui-eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-brand-700);
+  }
+
+  .ui-link {
+    color: var(--color-brand-700);
+    text-decoration-line: underline;
+    text-decoration-color: var(--color-brand-300);
+    text-underline-offset: 3px;
+    transition: text-decoration-color var(--duration-fast) var(--ease-standard);
+  }
+
+  .ui-link:hover {
+    text-decoration-color: currentColor;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

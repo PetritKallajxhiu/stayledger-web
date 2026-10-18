@@ -1,0 +1,229 @@
+<section class="mx-auto max-w-6xl px-4 pt-16 pb-12 sm:px-6 sm:pt-24 lg:px-8">
+  <p class="ui-eyebrow">Integrations</p>
+  <h1 class="ui-display mt-4 max-w-3xl text-5xl text-ink sm:text-6xl">
+    Connected with the links platforms already give you.
+  </h1>
+  <p class="mt-5 max-w-2xl text-lg text-ink-muted">
+    Each platform's calendar export link comes in; one hub link per platform goes back out. No
+    passwords, no browser automation and no scraping. Here is what we know about each platform.
+  </p>
+</section>
+
+<section aria-labelledby="platforms-title" class="border-y border-line bg-surface">
+  <div class="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
+    <h2 id="platforms-title" class="ui-display text-4xl text-ink">Calendar sync by platform</h2>
+    <p class="mt-3 max-w-2xl text-ink-muted">
+      Every platform below can share its calendar with Stayledger and read your hub link back.
+      Platforms decide how often they read calendar links, so a change can take hours to appear
+      elsewhere. Refresh times are what each platform documents or, where it does not, what other
+      hosts report.
+    </p>
+
+    <app-table-scroll
+      label="Calendar sync by platform"
+      class="mt-8 rounded-card border border-line"
+    >
+      <table appTable stickyFirstColumn [hover]="false" class="min-w-[52rem]">
+        <caption class="sr-only">
+          Calendar sync by platform: refresh time, eligibility limits and API access
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col" class="w-36">Platform</th>
+            <th scope="col" class="w-[30%]">How often it reads your hub link</th>
+            <th scope="col">Limits and good to know</th>
+            <th scope="col" class="w-44">Direct API</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (channel of channels; track channel.key) {
+            <tr class="align-top">
+              <th scope="row" class="align-top font-medium">
+                <span class="flex items-center gap-2">
+                  <span
+                    class="size-2.5 shrink-0 rounded-[3px]"
+                    [style.background-color]="channel.color"
+                    aria-hidden="true"
+                  ></span>
+                  {{ channel.name }}
+                </span>
+                @if (exceptions(channel); as notes) {
+                  @if (notes.length) {
+                    <span class="mt-1.5 flex flex-wrap gap-1">
+                      @for (note of notes; track note) {
+                        <app-badge tone="warning">{{ note }}</app-badge>
+                      }
+                    </span>
+                  }
+                }
+              </th>
+              <td class="align-top text-ink-muted">{{ channel.ical.refreshNote }}</td>
+              <td class="align-top text-ink-muted">
+                @if (channel.ical.caveats.length) {
+                  <ul class="list-disc space-y-1 pl-4 marker:text-ink-subtle">
+                    @for (caveat of channel.ical.caveats; track caveat) {
+                      <li>{{ caveat }}</li>
+                    }
+                  </ul>
+                } @else {
+                  <span class="text-ink-subtle">None documented</span>
+                }
+              </td>
+              <td class="align-top text-ink-muted">{{ apiLabels[channel.api.status] }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </app-table-scroll>
+    <p class="mt-4 max-w-3xl text-sm text-ink-muted">
+      <span class="font-medium text-ink">Any other calendar.</span>
+      Platforms and calendar apps that publish an iCal (.ics) link work too. What their feed
+      contains and how often they read your hub link depends on them.
+    </p>
+
+    <h3 class="mt-14 text-lg font-semibold text-ink">Where to find each link</h3>
+    <p class="mt-1 max-w-2xl text-sm text-ink-muted">
+      Step-by-step paths inside each platform, what its feed contains, and its API position.
+    </p>
+    <div class="mt-5 divide-y divide-line border-y border-line">
+      @for (channel of channels; track channel.key) {
+        <details class="group">
+          <summary
+            class="flex cursor-pointer list-none items-center justify-between gap-4 rounded-control py-4 text-left [&::-webkit-details-marker]:hidden"
+          >
+            <h4 class="flex items-center gap-2.5 text-base font-medium text-ink">
+              <span
+                class="size-2.5 shrink-0 rounded-[3px]"
+                [style.background-color]="channel.color"
+                aria-hidden="true"
+              ></span>
+              {{ channel.name }}
+            </h4>
+            <ng-icon
+              name="lucidePlus"
+              size="1.125rem"
+              class="shrink-0 text-ink-subtle transition-transform duration-200 group-open:rotate-45"
+              aria-hidden="true"
+            />
+          </summary>
+          <dl class="grid gap-x-8 gap-y-4 pb-6 text-sm md:grid-cols-2">
+            <div>
+              <dt class="font-medium text-ink">Export link (paste into Stayledger)</dt>
+              <dd class="mt-1 text-ink-muted">{{ channel.ical.exportLinkLocation }}</dd>
+            </div>
+            @if (channel.ical.importLocation; as location) {
+              <div>
+                <dt class="font-medium text-ink">Where to paste your hub link</dt>
+                <dd class="mt-1 text-ink-muted">{{ location }}</dd>
+              </div>
+            }
+            <div>
+              <dt class="font-medium text-ink">What the feed contains</dt>
+              <dd class="mt-1 text-ink-muted">{{ channel.ical.feedContents }}</dd>
+            </div>
+            <div>
+              <dt class="font-medium text-ink">Direct API</dt>
+              <dd class="mt-1 text-ink-muted">{{ channel.api.note }}</dd>
+            </div>
+          </dl>
+        </details>
+      }
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="providers-title">
+  <div class="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
+    <h2 id="providers-title" class="ui-display text-4xl text-ink">Ways data gets in</h2>
+    <p class="mt-3 max-w-2xl text-ink-muted">
+      What works today, what we are building, and what depends on someone else's approval. We list
+      these so you can plan around them, not as promises.
+    </p>
+    <div class="mt-12 space-y-14">
+      @for (group of groups; track group.status) {
+        <section [attr.aria-labelledby]="'group-' + group.status">
+          <div class="border-t border-ink pt-4">
+            <h3 [id]="'group-' + group.status" class="text-xl font-semibold text-ink">
+              {{ group.label }}
+            </h3>
+            <p class="mt-1 max-w-2xl text-sm text-ink-muted">{{ group.intro }}</p>
+          </div>
+          <ul class="mt-6 grid gap-4 md:grid-cols-2">
+            @for (provider of group.providers; track provider.key) {
+              <li
+                class="rounded-card border p-5"
+                [class.border-line]="group.live"
+                [class.bg-surface]="group.live"
+                [class.border-dashed]="!group.live"
+                [class.border-line-strong]="!group.live"
+              >
+                <h4 class="font-semibold text-ink">{{ provider.name }}</h4>
+                <p class="mt-1 text-sm text-ink-muted">{{ provider.summary }}</p>
+                @if (provider.capabilities.length) {
+                  @if (!group.live) {
+                    <p class="mt-3 text-caption font-medium text-ink-muted">When available:</p>
+                  }
+                  <ul
+                    class="space-y-1.5 text-sm"
+                    [class.mt-3]="group.live"
+                    [class.mt-1.5]="!group.live"
+                    [class.text-ink]="group.live"
+                    [class.text-ink-muted]="!group.live"
+                  >
+                    @for (item of provider.capabilities; track item) {
+                      <li class="flex gap-2">
+                        @if (group.live) {
+                          <ng-icon
+                            name="lucideCheck"
+                            class="mt-0.5 shrink-0 text-brand-600"
+                            aria-hidden="true"
+                          />
+                        } @else {
+                          <ng-icon
+                            name="lucideCircleDashed"
+                            class="mt-0.5 shrink-0 text-ink-subtle"
+                            aria-hidden="true"
+                          />
+                        }
+                        {{ item }}
+                      </li>
+                    }
+                  </ul>
+                }
+                @if (provider.limitations.length) {
+                  <ul class="mt-3 space-y-1.5 text-sm text-ink-muted">
+                    @for (item of provider.limitations; track item) {
+                      <li class="flex gap-2">
+                        <ng-icon
+                          name="lucideInfo"
+                          class="mt-0.5 shrink-0 text-ink-subtle"
+                          aria-hidden="true"
+                        />{{ item }}
+                      </li>
+                    }
+                  </ul>
+                }
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    </div>
+  </div>
+</section>
+
+<section class="pb-20">
+  <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+    <div
+      class="flex flex-col items-start justify-between gap-6 rounded-card border border-line bg-surface p-8 sm:flex-row sm:items-center"
+    >
+      <div>
+        <h2 class="text-xl font-semibold text-ink">Try it with your own calendars</h2>
+        <p class="mt-1 text-ink-muted">
+          Free for one home, no card needed. Or load demo data and look around first.
+        </p>
+      </div>
+      <a appButton variant="primary" class="h-11 px-5 text-base" routerLink="/signup">Start free</a>
+    </div>
+  </div>
+</section>

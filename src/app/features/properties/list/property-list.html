@@ -1,0 +1,120 @@
+<app-page-header
+  heading="Properties"
+  description="Each property is one rentable unit. Connect one calendar link per platform to it, and every stay lands in one calendar."
+>
+  @if (canWrite()) {
+    <a appButton variant="primary" routerLink="new">
+      <ng-icon name="lucidePlus" aria-hidden="true" />
+      Add property
+    </a>
+  }
+</app-page-header>
+
+<div class="space-y-4">
+  <div class="flex flex-wrap items-end gap-3">
+    <app-field label="Search properties" class="w-full sm:w-72">
+      <input
+        appInput
+        type="search"
+        [formControl]="searchControl"
+        placeholder="Name, nickname or city"
+        autocomplete="off"
+      />
+    </app-field>
+    <fieldset class="ui-segmented">
+      <legend class="sr-only">Property status</legend>
+      <label>
+        <input
+          type="radio"
+          name="property-status"
+          value="active"
+          [checked]="query().status === 'active'"
+          (change)="setStatus('active')"
+        />
+        Active
+      </label>
+      <label>
+        <input
+          type="radio"
+          name="property-status"
+          value="archived"
+          [checked]="query().status === 'archived'"
+          (change)="setStatus('archived')"
+        />
+        Archived
+      </label>
+    </fieldset>
+  </div>
+
+  <app-card padding="none">
+    @if (errorMessage(); as message) {
+      <div class="p-5">
+        <app-callout tone="danger" heading="Properties could not be loaded" role="alert">
+          {{ message }}
+          <div calloutActions>
+            <button type="button" appButton size="sm" (click)="properties.reload()">
+              Try again
+            </button>
+          </div>
+        </app-callout>
+      </div>
+    } @else if (result(); as page) {
+      @if (page.items.length) {
+        <app-property-table
+          [properties]="page.items"
+          [orgId]="orgId() ?? ''"
+          [caption]="query().status === 'archived' ? 'Archived properties' : 'Active properties'"
+        />
+        <div class="border-t border-line">
+          <app-pagination
+            [page]="page.page"
+            [pageSize]="page.pageSize"
+            [total]="page.total"
+            (pageChange)="goToPage($event)"
+          />
+        </div>
+      } @else if (filtered()) {
+        <p class="px-5 py-10 text-center text-sm text-ink-muted">
+          No {{ query().status }} properties match “{{ query().search }}”.
+          <button type="button" appButton variant="link" (click)="clearSearch()">
+            Clear search
+          </button>
+        </p>
+      } @else if (query().status === 'archived') {
+        <app-empty-state
+          icon="lucideHouse"
+          heading="No archived properties"
+          description="Archived properties stop syncing and leave the calendar, but keep their reservations and history. They will be listed here."
+        />
+      } @else {
+        <app-empty-state
+          icon="lucideHouse"
+          heading="Add your first property"
+          description="A property is one rentable unit: a flat, a house or a room you list on its own. You connect one calendar link per platform to it, and we gather every stay in one calendar."
+        >
+          @if (canWrite()) {
+            <a appButton variant="primary" routerLink="new">Add your first property</a>
+          }
+        </app-empty-state>
+      }
+    } @else {
+      <div aria-busy="true" class="divide-y divide-line">
+        <span class="sr-only">Loading properties</span>
+        <div class="flex gap-6 bg-surface-muted px-4 py-2.5">
+          <app-skeleton class="h-3 w-24" />
+          <app-skeleton class="h-3 w-20" />
+          <app-skeleton class="h-3 w-16" />
+        </div>
+        @for (row of skeletonRows; track row) {
+          <div class="flex items-center gap-6 px-4 py-3.5">
+            <app-skeleton class="size-2.5 rounded-full" />
+            <app-skeleton class="h-4 w-44" />
+            <app-skeleton class="hidden h-4 w-28 sm:block" />
+            <app-skeleton class="hidden h-4 w-20 md:block" />
+            <app-skeleton class="ml-auto h-5 w-24 rounded-full" />
+          </div>
+        }
+      </div>
+    }
+  </app-card>
+</div>

@@ -1,0 +1,151 @@
+<p class="sr-only">
+  Illustration of the Stayledger calendar with sample data: five homes in Amsterdam, Paris, London
+  and Lisbon over two weeks in July, with stays from Airbnb, Booking.com, Vrbo, Agoda, Holidu and
+  direct bookings. An Airbnb stay and a Booking.com stay at Canal 2B overlap on 9 July and are
+  flagged as a double booking. The feed list shows a Booking.com calendar link that stopped working,
+  and the London home has used 71 of its 90 allowed nights this year.
+</p>
+
+<figure aria-hidden="true" class="m-0">
+  <div class="overflow-hidden rounded-card border border-line bg-surface shadow-lg">
+    <div
+      class="flex items-center justify-between gap-4 border-b border-line bg-surface-muted px-4 py-2.5"
+    >
+      <div class="flex items-baseline gap-2">
+        <span class="text-sm font-semibold text-ink">Calendar</span>
+        <span class="text-caption text-ink-subtle">6–19 Jul 2026 · 5 homes</span>
+      </div>
+      <ul class="hidden items-center gap-3 sm:flex">
+        @for (item of legend; track item.name) {
+          <li class="flex items-center gap-1.5 text-[0.6875rem] text-ink-muted">
+            <span class="size-2 rounded-[2px]" [style.background-color]="item.color"></span
+            >{{ item.name }}
+          </li>
+        }
+      </ul>
+    </div>
+
+    <div class="grid lg:grid-cols-[minmax(0,1fr)_17.5rem]">
+      <!-- Timeline -->
+      <div class="p-3 sm:p-4">
+        <div class="timeline-grid text-[0.625rem] text-ink-subtle sm:text-[0.6875rem]">
+          <span></span>
+          @for (d of days; track d.day) {
+            <span
+              class="flex flex-col items-center pb-1.5 leading-tight"
+              [class.text-ink-muted]="!d.weekend"
+            >
+              <span>{{ d.weekday }}</span>
+              <span class="font-mono font-medium tabular-nums" [class.text-ink]="d.day === 9">{{
+                d.day
+              }}</span>
+            </span>
+          }
+        </div>
+
+        @for (row of rows; track row.name) {
+          <div
+            class="timeline-grid relative border-t border-line py-1.5"
+            [style.grid-template-rows]="row.lanes === 1 ? '2.25rem' : 'repeat(2, 1.625rem)'"
+          >
+            <div
+              class="flex min-w-0 flex-col justify-center pr-2"
+              [style.grid-row]="'1 / ' + (row.lanes + 1)"
+            >
+              <span class="truncate text-[0.6875rem] font-medium text-ink sm:text-caption">{{
+                row.name
+              }}</span>
+              <span class="hidden truncate text-[0.6875rem] text-ink-subtle sm:block">{{
+                row.city
+              }}</span>
+            </div>
+            @for (d of days; track d.day; let i = $index) {
+              <span
+                class="day-cell"
+                [class.bg-surface-muted]="d.weekend"
+                [style.grid-column]="column(i, i + 1)"
+                [style.grid-row]="'1 / ' + (row.lanes + 1)"
+              ></span>
+            }
+            @for (stay of row.stays; track stay.start) {
+              <span
+                class="bar"
+                [class.owner]="stay.channel === null"
+                [style.--bar]="color(stay.channel)"
+                [style.grid-column]="column(stay.start, stay.end)"
+                [style.grid-row]="stay.lane"
+                >{{ stay.label }}</span
+              >
+            }
+            @if (row.conflict; as conflict) {
+              <span
+                class="conflict"
+                [style.grid-column]="column(conflict.start, conflict.end)"
+                [style.grid-row]="'1 / ' + (row.lanes + 1)"
+              ></span>
+            }
+          </div>
+        }
+      </div>
+
+      <!-- Side panel -->
+      <div class="space-y-4 border-t border-line bg-surface-muted p-4 lg:border-t-0 lg:border-l">
+        <div class="rounded-control border border-danger-200 bg-danger-50 px-3 py-2.5">
+          <p class="flex items-center gap-1.5 text-caption font-semibold text-danger-700">
+            <span class="size-1.5 rounded-full bg-danger-600"></span>Double booking
+          </p>
+          <p class="mt-1 text-caption text-ink">Canal 2B · 9 Jul · 1 night</p>
+          <p class="text-[0.6875rem] text-ink-muted">
+            Airbnb and Booking.com both have this night.
+          </p>
+        </div>
+
+        <div>
+          <p class="ui-eyebrow text-[0.625rem] text-ink-subtle">Calendar feeds</p>
+          <ul class="mt-2 divide-y divide-line rounded-control border border-line bg-surface">
+            @for (feed of feeds; track feed.channel + feed.property) {
+              <li class="flex items-center gap-2 px-2.5 py-2">
+                <span
+                  class="size-2 shrink-0 rounded-[2px]"
+                  [style.background-color]="color(feed.channel)"
+                ></span>
+                <span class="min-w-0 flex-1 truncate text-[0.6875rem] text-ink">{{
+                  feed.property
+                }}</span>
+                <span
+                  class="shrink-0 rounded-full px-1.5 py-0.5 text-[0.625rem] font-medium"
+                  [class.bg-success-50]="feed.tone === 'success'"
+                  [class.text-success-700]="feed.tone === 'success'"
+                  [class.bg-danger-50]="feed.tone === 'danger'"
+                  [class.text-danger-700]="feed.tone === 'danger'"
+                  >{{ feed.status }}</span
+                >
+              </li>
+            }
+          </ul>
+        </div>
+
+        <div>
+          <p class="ui-eyebrow text-[0.625rem] text-ink-subtle">Night cap · London</p>
+          <div class="mt-2 rounded-control border border-line bg-surface px-3 py-2.5">
+            <div class="flex items-baseline justify-between text-caption">
+              <span class="font-medium text-ink">Shoreditch Loft</span>
+              <span class="font-mono tabular-nums text-ink"
+                ><b class="font-semibold">71</b> / 90</span
+              >
+            </div>
+            <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-sunken">
+              <div class="h-full w-[79%] rounded-full bg-warning-600"></div>
+            </div>
+            <p class="mt-1.5 text-[0.6875rem] text-warning-700">
+              19 nights left this year, across all platforms
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <figcaption class="mt-3 text-center text-caption text-ink-subtle">
+    Illustration with sample data.
+  </figcaption>
+</figure>

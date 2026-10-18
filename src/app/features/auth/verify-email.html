@@ -1,0 +1,97 @@
+@switch (state()) {
+  @case ('invalid') {
+    <app-auth-heading
+      heading="This link has expired or was already used"
+      [description]="invalidLead"
+    />
+
+    @if (resendError(); as message) {
+      <app-callout class="mb-5" tone="danger" role="alert">{{ message }}</app-callout>
+    }
+    <form #formEl class="space-y-4" [formGroup]="resendForm" (ngSubmit)="resend(formEl)">
+      <app-field label="Email address">
+        <input
+          appInput
+          type="email"
+          formControlName="email"
+          autocomplete="email"
+          inputmode="email"
+          spellcheck="false"
+        />
+      </app-field>
+      <button type="submit" appButton variant="primary" class="w-full" [loading]="sending()">
+        Send a new link
+      </button>
+      <p class="text-sm text-success-700" aria-live="polite">
+        @if (sentTo(); as address) {
+          If {{ address }} is waiting for confirmation, a new link is on its way. It can take a
+          minute to arrive.
+        }
+      </p>
+    </form>
+
+    <p class="mt-6 border-t border-line pt-5 text-center text-sm text-ink-muted">
+      Already confirmed? <a routerLink="/signin" class="ui-link">Sign in</a>
+    </p>
+  }
+  @default {
+    <app-auth-heading
+      heading="Confirm your email"
+      description="Enter the password you chose when you signed up. Only the person who created the account can finish setting it up."
+    />
+
+    @if (issue(); as problem) {
+      @switch (problem.kind) {
+        @case ('locked') {
+          <app-callout class="mb-5" tone="danger" role="alert" heading="Paused for 15 minutes">
+            After several incorrect passwords we pause confirming and signing in to protect your
+            account. Try again in 15 minutes, or reset your password now.
+            <div calloutActions>
+              <a appButton size="sm" routerLink="/forgot-password">Reset password</a>
+            </div>
+          </app-callout>
+        }
+        @case ('rate_limited') {
+          <app-callout class="mb-5" tone="warning" role="alert">
+            {{ rateLimitedMessage }}
+          </app-callout>
+        }
+        @case ('other') {
+          <app-callout
+            class="mb-5"
+            tone="danger"
+            role="alert"
+            heading="We could not confirm your email"
+          >
+            {{ problem.message }}
+          </app-callout>
+        }
+      }
+    }
+
+    <form #formEl class="space-y-4" [formGroup]="form" (ngSubmit)="submit(formEl)">
+      <div>
+        <app-field label="Password">
+          <div class="relative w-full">
+            <input
+              #passwordInput
+              appInput
+              class="pr-10"
+              formControlName="password"
+              autocomplete="current-password"
+              [type]="showPassword() ? 'text' : 'password'"
+            />
+            <app-password-toggle [(visible)]="showPassword" />
+          </div>
+        </app-field>
+        <p class="mt-2 text-right text-caption">
+          <a routerLink="/forgot-password" class="ui-link">Forgot your password?</a>
+        </p>
+      </div>
+
+      <button type="submit" appButton variant="primary" class="w-full" [loading]="submitting()">
+        Confirm email
+      </button>
+    </form>
+  }
+}

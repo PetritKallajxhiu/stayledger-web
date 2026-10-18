@@ -1,0 +1,102 @@
+@let c = conflict();
+<article class="ui-card">
+  <header class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-5 pt-4">
+    <div class="min-w-0">
+      <h3 class="text-sm font-semibold text-ink">
+        {{ type().label }}
+        @if (propertyName(); as name) {
+          <span class="font-normal text-ink-muted">at</span>
+          <a [routerLink]="['/app', orgId(), 'properties', c.propertyId]" class="hover:underline">{{
+            name
+          }}</a>
+        }
+      </h3>
+      <p class="mt-0.5 text-caption text-ink-subtle">
+        <span class="font-medium text-ink-muted">{{
+          c.overlapStart | dateRange: c.overlapEnd
+        }}</span>
+        · {{ c.nights | nights }} overlapping · detected
+        <time [attr.datetime]="c.detectedAt" [attr.title]="c.detectedAt | dateTime">{{
+          c.detectedAt | relativeTime: now()
+        }}</time>
+        @if (c.resolvedAt; as resolved) {
+          · {{ c.status === 'dismissed' ? 'dismissed' : 'resolved' }}
+          <time [attr.datetime]="resolved" [attr.title]="resolved | dateTime">{{
+            resolved | relativeTime: now()
+          }}</time>
+        }
+      </p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <app-badge [tone]="severity().tone" dot>{{ severity().label }}</app-badge>
+      @if (c.status !== 'open') {
+        <app-badge [tone]="statusMeta().tone">{{ statusMeta().label }}</app-badge>
+      }
+    </div>
+  </header>
+
+  @if (c.status === 'open') {
+    <p class="px-5 pt-2 text-sm text-ink-muted">{{ type().explanation }}</p>
+  }
+
+  <ul class="grid gap-3 px-5 py-4 sm:grid-cols-2" aria-label="Entries involved">
+    @if (loadedEntries(); as entries) {
+      @for (entry of entries; track $index) {
+        <li class="rounded-control border border-line p-3 text-sm">
+          @if (entry) {
+            <div class="flex flex-wrap items-center gap-2">
+              <app-channel-badge [channel]="entry.channel" />
+              <app-source-badge [reservation]="entry" />
+              <app-reservation-status-badge [status]="entry.status" [kind]="entry.kind" />
+            </div>
+            <p class="mt-2 font-medium text-ink">{{ name(entry) }}</p>
+            <p class="text-caption text-ink-subtle">
+              {{ entry.checkIn | dateRange: entry.checkOut }} · {{ entry.nights | nights }}
+            </p>
+            <a
+              class="ui-link mt-2 inline-block text-caption"
+              [routerLink]="['/app', orgId(), 'reservations', entry.id]"
+              >Open {{ entry.kind === 'block' ? 'block' : 'reservation' }}</a
+            >
+          } @else {
+            <app-channel-badge [channel]="c.channels[$index] ?? null" />
+            <p class="mt-2 text-caption text-ink-subtle">
+              This entry is no longer available. It may have been cancelled or removed since.
+            </p>
+          }
+        </li>
+      }
+    } @else {
+      @for (slot of [0, 1]; track slot) {
+        <li class="space-y-2 rounded-control border border-line p-3" aria-busy="true">
+          <span class="sr-only">Loading entry</span>
+          <app-skeleton class="h-4 w-32" />
+          <app-skeleton class="h-4 w-40" />
+          <app-skeleton class="h-3 w-24" />
+        </li>
+      }
+    }
+  </ul>
+
+  <footer class="flex flex-wrap gap-2 border-t border-line px-5 py-3">
+    <a
+      appButton
+      size="sm"
+      [routerLink]="['/app', orgId(), 'calendar']"
+      [queryParams]="calendarQuery()"
+      >Open in calendar</a
+    >
+    @if (canWrite() && c.status === 'open') {
+      <button
+        type="button"
+        appButton
+        size="sm"
+        variant="ghost"
+        [loading]="dismissing()"
+        (click)="dismiss()"
+      >
+        Dismiss
+      </button>
+    }
+  </footer>
+</article>

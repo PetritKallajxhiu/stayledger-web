@@ -1,0 +1,111 @@
+<section class="mx-auto max-w-6xl px-4 pt-16 pb-12 sm:px-6 sm:pt-24 lg:px-8">
+  <p class="ui-eyebrow">Pricing</p>
+  <h1 class="ui-display mt-4 max-w-3xl text-5xl text-ink sm:text-6xl">
+    Priced per home, not per platform.
+  </h1>
+  <p class="mt-5 max-w-2xl text-lg text-ink-muted">
+    Pay for each active property every month. Every plan includes calendar sync, double-booking and
+    feed alerts, and hub export feeds.
+  </p>
+  <app-callout class="mt-8 max-w-3xl" tone="info" heading="Pricing is provisional">
+    Billing is not live yet: nothing is charged and there is no payment step. Every new workspace
+    starts with a
+    {{ trialDays }}-day trial of Pro.
+  </app-callout>
+</section>
+
+<section aria-label="Plans" class="mx-auto max-w-6xl px-4 pb-20 sm:px-6 lg:px-8">
+  <ul class="grid gap-5 lg:grid-cols-3">
+    @for (plan of plans; track plan.tier) {
+      <li
+        class="flex flex-col rounded-card border bg-surface p-7 shadow-xs"
+        [class.border-line]="plan.tier !== 'pro'"
+        [class.border-brand-600]="plan.tier === 'pro'"
+        [class.ring-1]="plan.tier === 'pro'"
+        [class.ring-brand-600]="plan.tier === 'pro'"
+      >
+        <div class="flex items-center justify-between gap-3">
+          <h2 class="text-lg font-semibold text-ink">{{ plan.name }}</h2>
+          @if (plan.tier === 'pro') {
+            <span class="ui-badge" data-tone="brand">Included in your trial</span>
+          }
+        </div>
+        <p class="mt-1 text-sm text-ink-muted">{{ plan.tagline }}</p>
+        <p class="mt-6 flex items-baseline gap-2">
+          <span class="ui-display text-5xl text-ink">{{
+            price(plan.pricePerPropertyEur ?? 0)
+          }}</span>
+          <span class="text-sm text-ink-muted">
+            @if (plan.pricePerPropertyEur) {
+              per property / month
+            } @else {
+              for one home
+            }
+          </span>
+        </p>
+        <ul class="mt-6 flex-1 space-y-2.5 text-sm text-ink">
+          @for (highlight of plan.highlights; track highlight) {
+            <li class="flex gap-2.5">
+              <ng-icon
+                name="lucideCheck"
+                class="mt-0.5 shrink-0 text-brand-600"
+                aria-hidden="true"
+              />
+              {{ highlight }}
+            </li>
+          }
+        </ul>
+        <a
+          appButton
+          class="mt-8 h-10 w-full"
+          [variant]="plan.tier === 'pro' ? 'primary' : 'secondary'"
+          routerLink="/signup"
+          >{{ ctaLabel(plan.tier) }}</a
+        >
+      </li>
+    }
+  </ul>
+</section>
+
+<section aria-labelledby="compare-title" class="border-y border-line bg-surface">
+  <div class="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:px-8">
+    <h2 id="compare-title" class="ui-display text-4xl text-ink">Compare plans</h2>
+    <app-table-scroll label="Plan comparison" class="mt-8 rounded-card border border-line">
+      <table appTable stickyFirstColumn [hover]="false" class="min-w-[34rem] text-sm">
+        <caption class="sr-only">
+          Plan comparison
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col" class="w-36 sm:w-2/5">Feature</th>
+            @for (plan of plans; track plan.tier) {
+              <th scope="col">{{ plan.name }}</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of comparison; track row.label) {
+            <tr>
+              <th scope="row" class="font-normal">{{ row.label }}</th>
+              @for (value of row.values; track $index) {
+                <td [class.text-ink-subtle]="value === 'Not included'">{{ value }}</td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </app-table-scroll>
+  </div>
+</section>
+
+<section aria-labelledby="pricing-faq-title">
+  <div
+    class="mx-auto grid max-w-6xl gap-10 px-4 py-20 sm:px-6 sm:py-24 lg:grid-cols-[1fr_2fr] lg:px-8"
+  >
+    <div>
+      <p class="ui-eyebrow">Questions</p>
+      <h2 id="pricing-faq-title" class="ui-display mt-3 text-4xl text-ink">About pricing.</h2>
+    </div>
+    <app-faq-list [items]="faq" />
+  </div>
+</section>

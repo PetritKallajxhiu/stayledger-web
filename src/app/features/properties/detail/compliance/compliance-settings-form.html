@@ -1,0 +1,139 @@
+<form #formEl class="space-y-5" novalidate [formGroup]="form" (ngSubmit)="save(formEl)">
+  @if (!tracking().available) {
+    <app-callout tone="info" heading="Night-cap tracking is not in your plan">
+      {{ tracking().reason }}
+      <a [routerLink]="planLink()">See your plan</a>
+    </app-callout>
+  }
+  @if (planError(); as message) {
+    <app-callout tone="warning" heading="Not included in your plan" role="alert">
+      {{ message }}
+      <a [routerLink]="planLink()">See your plan</a>
+    </app-callout>
+  }
+  @if (formError(); as message) {
+    <app-callout tone="danger" role="alert">{{ message }}</app-callout>
+  }
+
+  <app-field
+    label="Local rule"
+    hint="Sets the default night cap and the registration format. Choose “Custom rule” for any other limit."
+  >
+    <select appSelect formControlName="jurisdiction">
+      <option [value]="notTracked">Not tracked</option>
+      @for (rule of rules; track rule.code) {
+        <option [value]="rule.code" [disabled]="!tracking().available">{{ rule.name }}</option>
+      }
+    </select>
+  </app-field>
+
+  @if (rule(); as rule) {
+    <div class="rounded-card border border-line bg-surface-muted p-4">
+      <app-jurisdiction-rule [rule]="rule" [showDisclaimer]="false" />
+    </div>
+    <app-callout tone="info" [heading]="disclaimerHeading">{{ disclaimer }}</app-callout>
+
+    <div class="grid gap-5 sm:grid-cols-2">
+      <app-field
+        label="Annual night cap"
+        [hint]="capHint()"
+        [messages]="{ required: 'Set the annual night cap for a custom rule.' }"
+      >
+        <input
+          appInput
+          type="number"
+          inputmode="numeric"
+          formControlName="capOverride"
+          [min]="limits.cap.min"
+          [max]="limits.cap.max"
+          step="1"
+          [attr.placeholder]="rule.capNights"
+        />
+      </app-field>
+      <app-field
+        label="Nights let earlier this year"
+        hint="Nights already let this year that are not in your calendars, for example before you connected them."
+      >
+        <input
+          appInput
+          type="number"
+          inputmode="numeric"
+          formControlName="priorNights"
+          [min]="limits.priorNights.min"
+          [max]="limits.priorNights.max"
+          step="1"
+        />
+      </app-field>
+    </div>
+
+    <div>
+      <app-field [label]="rule.registration.label" [hint]="registrationHint()">
+        <input
+          appInput
+          data-mono
+          formControlName="registrationNumber"
+          aria-describedby="registration-format-warning"
+          autocomplete="off"
+          spellcheck="false"
+        />
+      </app-field>
+      @if (registrationOk() === false) {
+        <p id="registration-format-warning" class="mt-1.5 text-caption text-warning-700">
+          This does not match the usual format{{
+            rule.registration.example ? ' (for example ' + rule.registration.example + ')' : ''
+          }}. Check it against your registration certificate.
+        </p>
+      } @else if (registrationOk() === null && status().registration.valid === false) {
+        <p id="registration-format-warning" class="mt-1.5 text-caption text-warning-700">
+          The saved number does not match the expected format. Check it against your registration
+          certificate.
+        </p>
+      }
+    </div>
+
+    <div class="space-y-4 rounded-card border border-line p-4">
+      <app-field
+        label="Block the rest of the year in hub links at the cap"
+        layout="inline"
+        [hint]="
+          enforcement().reason ??
+          'Once the cap is reached, every hub link for this property closes the remaining nights of the year, so each platform stops taking bookings after its next read.'
+        "
+      >
+        <input type="checkbox" appSwitch formControlName="enforceInExportFeeds" />
+      </app-field>
+      @if (!entitlements().limitEnforcement && canWrite()) {
+        <a class="ui-link text-caption" [routerLink]="planLink()">Compare plans</a>
+      }
+      @if (enforcement().available && value().enforceInExportFeeds) {
+        <app-field
+          label="Safety buffer (nights)"
+          hint="Starts blocking this many nights before the cap, to cover the hours platforms take to read your hub links."
+        >
+          <input
+            appInput
+            type="number"
+            inputmode="numeric"
+            class="max-w-32"
+            formControlName="bufferNights"
+            [min]="limits.bufferNights.min"
+            [max]="limits.bufferNights.max"
+            step="1"
+          />
+        </app-field>
+      }
+    </div>
+  }
+
+  @if (!canWrite()) {
+    <p class="text-caption text-ink-subtle">
+      Owners, admins and managers can change these settings.
+    </p>
+  } @else {
+    <div class="flex justify-end">
+      <button type="submit" appButton variant="primary" [loading]="saving()">
+        Save compliance settings
+      </button>
+    </div>
+  }
+</form>

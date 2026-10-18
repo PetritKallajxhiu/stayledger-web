@@ -1,0 +1,201 @@
+<app-dialog-layout
+  heading="Connect a calendar"
+  [description]="
+    'Bring ' + data.property.name + '’s bookings and blocked dates from a platform into Stayledger.'
+  "
+>
+  <ol class="mb-5 flex flex-wrap items-center gap-x-2 gap-y-1 text-caption" aria-label="Steps">
+    @for (item of steps; track item; let index = $index) {
+      <li class="flex items-center gap-2" [attr.aria-current]="item === step() ? 'step' : null">
+        <span
+          class="flex size-5 items-center justify-center rounded-full text-xs font-semibold"
+          [class]="
+            index < stepIndex()
+              ? 'bg-brand-600 text-ink-inverse'
+              : index === stepIndex()
+                ? 'bg-brand-50 text-brand-800 ring-1 ring-brand-600'
+                : 'bg-surface-sunken text-ink-subtle'
+          "
+          aria-hidden="true"
+        >
+          @if (index < stepIndex()) {
+            <ng-icon name="lucideCheck" size="0.75rem" />
+          } @else {
+            {{ index + 1 }}
+          }
+        </span>
+        <span [class]="index === stepIndex() ? 'font-medium text-ink' : 'text-ink-subtle'">
+          <span class="sr-only">Step {{ index + 1 }} of {{ steps.length }}:</span>
+          {{ stepLabels[item] }}
+          @if (index < stepIndex()) {
+            <span class="sr-only">(done)</span>
+          }
+        </span>
+        @if (index < steps.length - 1) {
+          <span class="h-px w-5 bg-line-strong" aria-hidden="true"></span>
+        }
+      </li>
+    }
+  </ol>
+
+  <form
+    #formEl
+    id="connect-calendar-form"
+    class="space-y-5"
+    novalidate
+    [formGroup]="form"
+    (ngSubmit)="primary()"
+  >
+    @switch (step()) {
+      @case ('platform') {
+        <h3 #stepHeading tabindex="-1" class="text-sm font-semibold text-ink outline-none">
+          Which platform is this calendar from?
+        </h3>
+        <app-fieldset
+          legend="Platform"
+          hideLegend
+          contentClass="grid gap-2 sm:grid-cols-2"
+          [control]="form.controls.channel"
+          [messages]="{ required: 'Choose the platform the calendar link comes from.' }"
+        >
+          @for (platform of platforms; track platform.key) {
+            <label class="ui-radio-card">
+              <input type="radio" formControlName="channel" [value]="platform.key" />
+              <span class="min-w-0">
+                <span class="flex items-center gap-2 font-medium text-ink">
+                  <span
+                    class="size-2.5 shrink-0 rounded-[2px]"
+                    [style.background-color]="platform.color"
+                    aria-hidden="true"
+                  ></span>
+                  {{ platform.name }}
+                </span>
+                @if (isConnected(platform.key)) {
+                  <span class="mt-0.5 block text-caption text-brand-800">
+                    Already connected to this property
+                  </span>
+                }
+                @for (caveat of platform.ical.caveats; track caveat) {
+                  <span class="mt-1 block text-xs text-ink-subtle">{{ caveat }}</span>
+                }
+              </span>
+            </label>
+          }
+        </app-fieldset>
+      }
+
+      @case ('link') {
+        @if (platform(); as platform) {
+          <h3 #stepHeading tabindex="-1" class="text-sm font-semibold text-ink outline-none">
+            {{
+              platform.key === 'other'
+                ? 'Copy the calendar link'
+                : 'Copy the calendar link from ' + platform.name
+            }}
+          </h3>
+          <dl class="space-y-3 rounded-card bg-surface-muted p-4 text-sm">
+            <div>
+              <dt class="font-medium text-ink">Where to find it</dt>
+              <dd class="mt-0.5">{{ platform.ical.exportLinkLocation }}</dd>
+            </div>
+            <div>
+              <dt class="font-medium text-ink">What the calendar includes</dt>
+              <dd class="mt-0.5">{{ platform.ical.feedContents }}</dd>
+            </div>
+            <div>
+              <dt class="font-medium text-ink">How fresh it is</dt>
+              <dd class="mt-0.5">
+                {{ platform.ical.refreshNote }} We read your link on a schedule and check it right
+                away when you press Sync now.
+              </dd>
+            </div>
+          </dl>
+          @if (platform.ical.caveats.length) {
+            <app-callout tone="warning" heading="Before you connect">
+              <ul class="list-disc space-y-1 pl-4">
+                @for (caveat of platform.ical.caveats; track caveat) {
+                  <li>{{ caveat }}</li>
+                }
+              </ul>
+            </app-callout>
+          }
+          <app-field
+            [label]="platform.key === 'other' ? 'Calendar link' : platform.name + ' calendar link'"
+            hint="Starts with https:// or webcal://. We store it encrypted and only show a short hint of it after saving."
+          >
+            <input
+              appInput
+              data-mono
+              type="url"
+              formControlName="url"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="https://"
+            />
+          </app-field>
+          <div aria-live="polite">
+            <app-feed-test-result [state]="test()" [channel]="platform.key" />
+          </div>
+          @if (test().status === 'done' || test().status === 'failed') {
+            <button type="button" appButton variant="link" (click)="runTest()">
+              Test the link again
+            </button>
+          }
+        }
+      }
+
+      @case ('save') {
+        @if (platform(); as platform) {
+          <h3 #stepHeading tabindex="-1" class="text-sm font-semibold text-ink outline-none">
+            Save the {{ platform.name }} calendar
+          </h3>
+          @if (saveError(); as message) {
+            <app-callout tone="danger" role="alert">{{ message }}</app-callout>
+          }
+          @if (testSummary(); as summary) {
+            <p class="text-sm text-ink-muted">{{ summary }}</p>
+          }
+          @if (testedWithProblem()) {
+            <app-callout tone="warning" heading="The last test found a problem">
+              You can still save it. We keep retrying on schedule, and the calendar shows as failing
+              until {{ platform.name }} returns it.
+            </app-callout>
+          }
+          <app-field
+            label="Label"
+            [hint]="
+              'Optional. Helps tell two ' + platform.name + ' calendars apart, e.g. “Whole flat”.'
+            "
+          >
+            <input
+              appInput
+              formControlName="label"
+              autocomplete="off"
+              [attr.maxlength]="labelMax"
+            />
+          </app-field>
+          <p class="text-caption text-ink-subtle">
+            After saving, the first sync starts straight away. The calendar shows as Pending until
+            it finishes.
+          </p>
+        }
+      }
+    }
+  </form>
+
+  <div dialogFooter>
+    @if (stepIndex() > 0) {
+      <button type="button" appButton variant="ghost" class="mr-auto" (click)="back()">Back</button>
+    }
+    <button type="button" appButton (click)="ref.close()">Cancel</button>
+    <button
+      type="submit"
+      form="connect-calendar-form"
+      appButton
+      variant="primary"
+      [loading]="saving() || test().status === 'testing'"
+    >
+      {{ primaryLabel() }}
+    </button>
+  </div>
+</app-dialog-layout>

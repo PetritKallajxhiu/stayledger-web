@@ -1,0 +1,12 @@
+/*
+ * Faint ruled lines behind the hero: the "ledger" motif, fading out downwards.
+ * Hidden below `sm`, where the wrapped copy would sit on top of the rules.
+ */
+.ledger-lines {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0 39px,
+    color-mix(in srgb, var(--color-line) 70%, transparent) 39px 40px
+  );
+  mask-image: linear-gradient(to bottom, black 0%, transparent 100%);
+}

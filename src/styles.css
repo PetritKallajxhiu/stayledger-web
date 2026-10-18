@@ -1,0 +1,19 @@
+/*
+ * Stayledger global styles.
+ *
+ * Order matters: Tailwind first, then self-hosted fonts (no third-party font
+ * requests), then the design system: tokens, base element styles and the
+ * primitives used by the directives in src/app/ui. The CDK injects its own
+ * overlay and a11y structural styles at runtime. See
+ * docs/design/design-system.md.
+ */
+@import 'tailwindcss';
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/geist-mono';
+@import '@fontsource/instrument-serif/latin-400.css';
+@import '@fontsource/instrument-serif/latin-400-italic.css';
+@import './app/ui/styles/tokens.css';
+@import './app/ui/styles/base.css';
+@import './app/ui/styles/controls.css';
+@import './app/ui/styles/data.css';
+@import './app/ui/styles/overlays.css';

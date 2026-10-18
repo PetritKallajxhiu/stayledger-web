@@ -1,0 +1,160 @@
+@let c = connection();
+<article class="ui-card">
+  <header class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-5 pt-4">
+    <div class="min-w-0">
+      <h3 class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold text-ink">
+        <app-channel-badge [channel]="c.channel" />
+        @if (c.label) {
+          <span class="font-normal text-ink-muted">{{ c.label }}</span>
+        }
+        @if (c.isDemo) {
+          <app-badge tone="info">Demo feed</app-badge>
+        }
+      </h3>
+      <p class="ui-mono mt-1 truncate text-ink-subtle" [attr.title]="c.urlHint">
+        <span class="sr-only">Link:</span>{{ c.urlHint }}
+      </p>
+    </div>
+    <app-health-badge [health]="c.health" />
+  </header>
+
+  <dl class="grid grid-cols-2 gap-x-6 gap-y-3 px-5 py-4 text-sm sm:grid-cols-4">
+    <div>
+      <dt class="text-caption text-ink-subtle">Last successful sync</dt>
+      <dd class="mt-0.5 text-ink">
+        @if (c.lastSuccessAt; as at) {
+          <span [attr.title]="at | dateTime: timezone()">{{ at | relativeTime: now() }}</span>
+        } @else {
+          Never
+        }
+      </dd>
+    </div>
+    <div>
+      <dt class="text-caption text-ink-subtle">Next sync</dt>
+      <dd class="mt-0.5 text-ink">
+        @if (c.paused) {
+          Paused
+        } @else if (c.nextSyncAt; as at) {
+          <span [attr.title]="at | dateTime: timezone()">{{ at | relativeTime: now() }}</span>
+        } @else {
+          Being scheduled
+        }
+      </dd>
+    </div>
+    <div>
+      <dt class="text-caption text-ink-subtle">Entries in feed</dt>
+      <dd class="mt-0.5 text-ink tabular-nums">{{ c.eventCount | count }}</dd>
+    </div>
+    <div>
+      <dt class="text-caption text-ink-subtle">Connected</dt>
+      <dd class="mt-0.5 text-ink">
+        <span [attr.title]="c.createdAt | dateTime: timezone()">{{
+          c.createdAt | relativeTime: now()
+        }}</span>
+      </dd>
+    </div>
+  </dl>
+
+  @if (c.lastError; as error) {
+    <div class="px-5 pb-4">
+      <app-callout
+        tone="danger"
+        [heading]="
+          error.httpStatus ? 'Last sync failed · HTTP ' + error.httpStatus : 'Last sync failed'
+        "
+      >
+        <p>{{ errorHelp() }}</p>
+        <p class="mt-1 text-caption text-ink-subtle">
+          @if (c.consecutiveFailures > 1) {
+            {{ c.consecutiveFailures | count }} failed attempts in a row, the latest
+          } @else {
+            Tried
+          }
+          <span [attr.title]="error.at | dateTime: timezone()">{{
+            error.at | relativeTime: now()
+          }}</span
+          >.
+        </p>
+        @if (linkBroken() && canWrite() && !c.isDemo && !archived()) {
+          <div calloutActions>
+            <button type="button" appButton size="sm" (click)="replaceLink()">Replace link</button>
+          </div>
+        }
+      </app-callout>
+    </div>
+  } @else if (c.health === 'suspicious') {
+    <div class="px-5 pb-4">
+      <app-callout tone="warning" heading="Removals are on hold">
+        This calendar suddenly lost most of its future stays, so we kept them instead of cancelling
+        them. Check the listing on {{ platform().name }}: if the stays really are gone, they are
+        removed on the next normal sync.
+      </app-callout>
+    </div>
+  } @else if (c.health === 'stale') {
+    <div class="px-5 pb-4">
+      <app-callout tone="warning" heading="No recent successful sync">
+        We have not been able to read this calendar for a while, so recent bookings on
+        {{ platform().name }} may be missing. Try Sync now, or check that the listing is still live.
+      </app-callout>
+    </div>
+  }
+
+  @if (canWrite() || canSync()) {
+    <footer class="flex flex-wrap items-center gap-2 border-t border-line px-5 py-3">
+      @if (canSync()) {
+        <button
+          type="button"
+          appButton
+          size="sm"
+          [loading]="busy() === 'sync'"
+          [attr.aria-disabled]="syncBlocked() ? 'true' : null"
+          [attr.aria-describedby]="syncBlocked() ? 'sync-note-' + c.id : null"
+          (click)="syncNow()"
+        >
+          <ng-icon name="lucideRefreshCw" aria-hidden="true" />
+          Sync now
+        </button>
+      }
+      @if (canWrite() && !archived()) {
+        <button
+          type="button"
+          appButton
+          size="sm"
+          variant="ghost"
+          [loading]="busy() === 'pause'"
+          (click)="togglePause()"
+        >
+          {{ c.paused ? 'Resume syncing' : 'Pause syncing' }}
+        </button>
+      }
+      <button type="button" appButton size="sm" variant="ghost" (click)="showHistory()">
+        <ng-icon name="lucideScrollText" aria-hidden="true" />
+        Sync history
+      </button>
+      @if (canWrite()) {
+        <app-menu
+          class="ml-auto"
+          [label]="'More actions for ' + title()"
+          variant="ghost"
+          size="sm"
+          iconOnly
+          align="end"
+          [items]="menuItems()"
+          (selected)="onMenu($event)"
+        >
+          <ng-icon name="lucideEllipsis" aria-hidden="true" />
+        </app-menu>
+      }
+      @if (canSync() && syncBlocked(); as note) {
+        <p [id]="'sync-note-' + c.id" class="w-full text-caption text-ink-subtle">{{ note }}</p>
+      }
+    </footer>
+  } @else {
+    <footer class="border-t border-line px-5 py-3">
+      <button type="button" appButton size="sm" variant="ghost" (click)="showHistory()">
+        <ng-icon name="lucideScrollText" aria-hidden="true" />
+        Sync history
+      </button>
+    </footer>
+  }
+</article>

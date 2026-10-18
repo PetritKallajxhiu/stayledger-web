@@ -1,0 +1,87 @@
+@if (sentTo(); as address) {
+  <span
+    class="mb-4 flex size-11 items-center justify-center rounded-full bg-brand-50 text-brand-700"
+    aria-hidden="true"
+  >
+    <ng-icon name="lucideMailCheck" size="1.25rem" />
+  </span>
+  <app-auth-heading heading="Check your inbox" />
+  <p class="text-sm text-ink-muted">
+    We sent a confirmation link to <strong class="font-medium text-ink">{{ address }}</strong
+    >. Open it and enter the password you just chose to confirm your address and sign in. The link
+    expires in {{ verifyLinkLifetime }}.
+  </p>
+
+  <app-resend-verification class="mt-5" label="Send another link" [email]="address" />
+
+  <section class="mt-6 border-t border-line pt-5" aria-labelledby="signup-help-heading">
+    <h2 id="signup-help-heading" class="text-sm font-semibold text-ink">Nothing arrived?</h2>
+    <ul class="mt-2 list-disc space-y-1.5 pl-5 text-sm text-ink-muted">
+      <li>Give it a minute, then check your spam or promotions folder.</li>
+      <li>
+        Typo in the address?
+        <button type="button" appButton variant="link" (click)="useDifferentEmail()">
+          Use a different email
+        </button>
+      </li>
+      <li>
+        Already have an account with this address? We emailed you a reminder instead.
+        <a routerLink="/signin" class="ui-link">Sign in</a> or
+        <a routerLink="/forgot-password" class="ui-link">reset your password</a>.
+      </li>
+    </ul>
+  </section>
+} @else {
+  <app-auth-heading heading="Create your account" [description]="lead" />
+
+  @if (formError(); as message) {
+    <app-callout class="mb-5" tone="danger" role="alert">{{ message }}</app-callout>
+  }
+
+  <form #formEl class="space-y-4" [formGroup]="form" (ngSubmit)="submit(formEl)">
+    <app-field label="Your name" [messages]="{ pattern: 'Enter your name.' }">
+      <input appInput formControlName="name" autocomplete="name" />
+    </app-field>
+
+    <app-field label="Email address" hint="We send a link to confirm it.">
+      <input
+        appInput
+        type="email"
+        formControlName="email"
+        autocomplete="email"
+        inputmode="email"
+        spellcheck="false"
+      />
+    </app-field>
+
+    <div>
+      <app-field label="Password">
+        <div class="relative w-full">
+          <input
+            appInput
+            class="pr-10"
+            formControlName="password"
+            autocomplete="new-password"
+            aria-describedby="signup-password-rules"
+            [type]="showPassword() ? 'text' : 'password'"
+          />
+          <app-password-toggle [(visible)]="showPassword" />
+        </div>
+      </app-field>
+      <app-password-requirements
+        id="signup-password-rules"
+        class="mt-2"
+        [password]="password()"
+        [email]="typedEmail()"
+      />
+    </div>
+
+    <button type="submit" appButton variant="primary" class="w-full" [loading]="submitting()">
+      Create account
+    </button>
+  </form>
+
+  <p class="mt-6 border-t border-line pt-5 text-center text-sm text-ink-muted">
+    Already have an account? <a routerLink="/signin" class="ui-link">Sign in</a>
+  </p>
+}

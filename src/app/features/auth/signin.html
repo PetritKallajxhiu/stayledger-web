@@ -1,0 +1,82 @@
+<app-auth-heading
+  heading="Sign in to Stayledger"
+  description="Pick up where your calendars left off."
+/>
+
+@if (expired()) {
+  <app-callout class="mb-5" tone="info" heading="You were signed out">
+    Your session ended, so we signed you out to keep your workspace safe. Sign in again to continue
+    where you were.
+  </app-callout>
+}
+
+@if (issue(); as problem) {
+  @switch (problem.kind) {
+    @case ('credentials') {
+      <app-callout class="mb-5" tone="danger" role="alert">
+        {{ problem.message }} Check both and try again.
+      </app-callout>
+    }
+    @case ('unverified') {
+      <app-callout class="mb-5" tone="warning" role="alert" heading="Confirm your email first">
+        We sent a confirmation link to {{ problem.email }} when you signed up. Links expire after
+        {{ verifyLinkLifetime }}, so you may need a new one.
+        <app-resend-verification calloutActions class="w-full" [email]="problem.email" />
+      </app-callout>
+    }
+    @case ('locked') {
+      <app-callout class="mb-5" tone="danger" role="alert" heading="Sign-in paused for 15 minutes">
+        After several incorrect passwords we pause sign-in to protect your account. Try again in 15
+        minutes, or reset your password now.
+        <div calloutActions>
+          <a appButton size="sm" routerLink="/forgot-password">Reset password</a>
+        </div>
+      </app-callout>
+    }
+    @case ('rate_limited') {
+      <app-callout class="mb-5" tone="warning" role="alert">{{ rateLimitedMessage }}</app-callout>
+    }
+    @case ('other') {
+      <app-callout class="mb-5" tone="danger" role="alert">{{ problem.message }}</app-callout>
+    }
+  }
+}
+
+<form #formEl class="space-y-4" [formGroup]="form" (ngSubmit)="submit(formEl)">
+  <app-field label="Email address">
+    <input
+      appInput
+      type="email"
+      formControlName="email"
+      autocomplete="username"
+      inputmode="email"
+      spellcheck="false"
+    />
+  </app-field>
+
+  <div>
+    <app-field label="Password">
+      <div class="relative w-full">
+        <input
+          appInput
+          class="pr-10"
+          formControlName="password"
+          autocomplete="current-password"
+          [type]="showPassword() ? 'text' : 'password'"
+        />
+        <app-password-toggle [(visible)]="showPassword" />
+      </div>
+    </app-field>
+    <p class="mt-2 text-right text-caption">
+      <a routerLink="/forgot-password" class="ui-link">Forgot password?</a>
+    </p>
+  </div>
+
+  <button type="submit" appButton variant="primary" class="w-full" [loading]="submitting()">
+    Sign in
+  </button>
+</form>
+
+<p class="mt-6 border-t border-line pt-5 text-center text-sm text-ink-muted">
+  New to Stayledger? <a routerLink="/signup" class="ui-link">Create an account</a>
+</p>

@@ -1,0 +1,96 @@
+<app-page-header [heading]="heading()" [description]="description()">
+  @if (canWrite() && data() && !isEmpty()) {
+    <button type="button" appButton variant="primary" (click)="newReservation()">
+      <ng-icon name="lucidePlus" aria-hidden="true" />
+      New reservation
+    </button>
+  }
+</app-page-header>
+
+<div class="space-y-6">
+  @if (setup(); as progress) {
+    @if (data() && !isEmpty()) {
+      <app-callout tone="info" [heading]="'Finish setting up ' + orgName()">
+        {{ progress.done }} of {{ progress.total }} essentials done. Add your properties, connect
+        each platform's calendar and publish an export feed, so every platform blocks the dates
+        booked elsewhere.
+        <div calloutActions>
+          <a appButton size="sm" [routerLink]="['/app', orgId(), 'setup']">Continue setup</a>
+        </div>
+      </app-callout>
+    }
+  }
+
+  @if (errorMessage(); as message) {
+    <app-callout tone="danger" heading="The dashboard could not be loaded" role="alert">
+      {{ message }}
+      <div calloutActions>
+        <button type="button" appButton size="sm" (click)="summary.reload()">Try again</button>
+      </div>
+    </app-callout>
+  } @else if (data(); as d) {
+    @if (isEmpty()) {
+      <app-card>
+        <app-empty-state
+          icon="lucideHouse"
+          heading="Add your first property"
+          [description]="emptyDescription()"
+        >
+          @if (canAddProperty()) {
+            <a appButton variant="primary" [routerLink]="['/app', orgId(), 'properties', 'new']"
+              >Add your first property</a
+            >
+          }
+          @if (canLoadDemo()) {
+            <button type="button" appButton [loading]="loadingDemo()" (click)="loadDemo()">
+              Load demo data
+            </button>
+          }
+          @if (!canAddProperty() && !canLoadDemo()) {
+            <p class="text-sm text-ink-muted">
+              Ask a workspace owner or admin to add the first property.
+            </p>
+          }
+        </app-empty-state>
+      </app-card>
+    } @else {
+      <section aria-labelledby="dashboard-figures">
+        <h2 id="dashboard-figures" class="sr-only">Key figures</h2>
+        <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          @for (stat of stats(); track stat.label) {
+            <app-stat [label]="stat.label" [value]="stat.value" [hint]="stat.hint" />
+          }
+        </div>
+      </section>
+
+      <div class="grid gap-6 lg:grid-cols-3">
+        <div class="min-w-0 space-y-6 lg:col-span-2">
+          <app-dashboard-attention-card
+            [orgId]="orgId()"
+            [alerts]="d.alerts.latest"
+            [conflicts]="d.conflicts.open"
+            [now]="now()"
+          />
+          <app-dashboard-movements-card
+            [orgId]="orgId()"
+            [today]="d.today"
+            [arrivals]="d.upcomingArrivals"
+            [departures]="d.upcomingDepartures"
+            [properties]="propertyLookup()"
+          />
+        </div>
+        <div class="min-w-0 space-y-6">
+          <app-dashboard-health-card [orgId]="orgId()" [connections]="d.connections" />
+          <app-dashboard-compliance-card [orgId]="orgId()" [compliance]="d.compliance" />
+          <app-dashboard-activity-card
+            [orgId]="orgId()"
+            [events]="d.recentActivity"
+            [now]="now()"
+          />
+        </div>
+      </div>
+    }
+  } @else {
+    <app-dashboard-skeleton />
+  }
+</div>
